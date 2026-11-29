@@ -32,6 +32,11 @@
              autocomplete="tel" inputmode="tel" placeholder="0771234567">
     </label>
 
+    <label for="nic">National Identity Card (NIC)
+      <input id="nic" name="nic" value="{{ form.get('nic', '') }}" required maxlength="16"
+             autocomplete="off" placeholder="e.g. 200012345678 or 901234567V">
+    </label>
+
     <label for="batch">Batch <span class="muted">(optional)</span>
       <input id="batch" name="batch" value="{{ form.get('batch', '') }}" maxlength="60"
              placeholder="e.g. 2026 A/L Commerce">

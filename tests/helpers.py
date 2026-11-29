@@ -25,13 +25,16 @@ def issue_ticket(
     batch: str = "Batch A",
     amount: str = "1500",
     ticket_type: str = "full",
+    nic: str | None = None,
 ) -> Ticket:
+    fake_nic = nic or f"2000{sum(ord(character) for character in reference):08d}"
     response = client.post(
         "/tickets",
         data={
             "name": name,
             "email": email,
             "whatsapp_number": "0771234567",
+            "nic": fake_nic,
             "batch": batch,
             "ticket_type": ticket_type,
             "amount": amount,
@@ -55,12 +58,19 @@ def issue_ticket_as(
     email: str,
 ) -> Ticket:
     """Create a fake ticket directly for an issuer other than the logged-in user."""
+    fake_nic = f"2000{sum(ord(character) for character in reference):08d}"
     data = TicketInput(
         name=name,
         email=email,
         whatsapp_number="0771234567",
+        nic=fake_nic,
         batch="Test Batch",
         amount=Decimal("1500.00"),
         bank_reference=reference,
     )
-    return create_ticket(session, data, issued_by=issued_by)
+    return create_ticket(
+        session,
+        data,
+        issued_by=issued_by,
+        nic_hmac_key="test-nic-fingerprint-secret-1234567890",
+    )

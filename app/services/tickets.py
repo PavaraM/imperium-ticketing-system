@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -22,6 +24,7 @@ FORM_FIELDS = (
     "name",
     "email",
     "whatsapp_number",
+    "nic",
     "batch",
     "ticket_type",
     "amount",
@@ -31,6 +34,7 @@ FIELD_LABELS = {
     "name": "Name",
     "email": "Email",
     "whatsapp_number": "WhatsApp number",
+    "nic": "NIC",
     "batch": "Batch",
     "amount": "Ticket price",
     "ticket_type": "Ticket type",
@@ -54,10 +58,15 @@ class DuplicateBankReference(TicketError):
         self.reference = reference
 
 
+class DuplicateNIC(TicketError):
+    """Raised when a NIC is already attached to a ticket."""
+
+
 class TicketInput(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: EmailStr
     whatsapp_number: str
+    nic: str = Field(min_length=10, max_length=14)
     batch: str = Field(default="", max_length=60)
     ticket_type: TicketType = TicketType.full
     amount: Decimal = Field(ge=Decimal(0), le=MAX_AMOUNT)
@@ -93,6 +102,16 @@ class TicketInput(BaseModel):
         if isinstance(value, str):
             return value.strip()
         return value
+
+    @field_validator("nic", mode="before")
+    @classmethod
+    def _clean_nic(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        normalized = re.sub(r"[\s-]", "", value).upper()
+        if not re.fullmatch(r"(?:\d{12}|\d{9}[VX])", normalized):
+            raise ValueError("Enter a valid 12-digit NIC or 9 digits followed by V or X.")
+        return normalized
 
     @field_validator("amount", mode="before")
     @classmethod
@@ -143,9 +162,24 @@ def parse_ticket_input(data: dict[str, str]) -> TicketInput:
         raise TicketValidationError(messages) from exc
 
 
-def create_ticket(session: Session, data: TicketInput, *, issued_by: int) -> Ticket:
+def nic_fingerprint(nic: str, key: str) -> str:
+    """Return a stable keyed fingerprint, canonicalizing old and new NIC formats."""
+    normalized = re.sub(r"[\s-]", "", nic).upper()
+    if re.fullmatch(r"\d{9}[VX]", normalized):
+        digits = normalized[:9]
+        year = int(digits[:2])
+        current_year = datetime.now(UTC).year % 100
+        century = "20" if year <= current_year else "19"
+        normalized = f"{century}{digits[:5]}0{digits[5:]}"
+    return hmac.new(key.encode(), normalized.encode(), hashlib.sha256).hexdigest()
+
+
+def create_ticket(
+    session: Session, data: TicketInput, *, issued_by: int, nic_hmac_key: str
+) -> Ticket:
     """Persist a valid ticket. Duplicate references are rejected by the DB too."""
     reference = data.bank_reference
+    fingerprint = nic_fingerprint(data.nic, nic_hmac_key)
     exists = session.exec(
         select(Ticket.id).where(
             or_(Ticket.bank_reference == reference, Ticket.balance_payment_reference == reference)
@@ -153,6 +187,11 @@ def create_ticket(session: Session, data: TicketInput, *, issued_by: int) -> Tic
     ).first()
     if exists is not None:
         raise DuplicateBankReference(reference)
+    if (
+        session.exec(select(Ticket.id).where(Ticket.nic_fingerprint == fingerprint)).first()
+        is not None
+    ):
+        raise DuplicateNIC()
 
     total_price = int(data.amount * 100)
     if data.ticket_type is TicketType.half and total_price % 2:
@@ -167,6 +206,7 @@ def create_ticket(session: Session, data: TicketInput, *, issued_by: int) -> Tic
             name=data.name,
             email=str(data.email),
             whatsapp_number=data.whatsapp_number,
+            nic_fingerprint=fingerprint,
             batch=data.batch or None,
             amount_paid=amount_paid,
             total_price=total_price,
@@ -186,6 +226,8 @@ def create_ticket(session: Session, data: TicketInput, *, issued_by: int) -> Tic
             session.rollback()
             if "bank_reference" in str(exc.orig) or "balance_payment_reference" in str(exc.orig):
                 raise DuplicateBankReference(reference) from exc
+            if "nic_fingerprint" in str(exc.orig):
+                raise DuplicateNIC() from exc
             continue
         session.refresh(ticket)
         return ticket

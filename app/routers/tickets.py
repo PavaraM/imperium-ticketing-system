@@ -14,6 +14,7 @@ from app.services.qr import render_qr_png
 from app.services.tickets import (
     FORM_FIELDS,
     DuplicateBankReference,
+    DuplicateNIC,
     TicketValidationError,
     all_tickets,
     create_ticket,
@@ -171,8 +172,14 @@ async def create_ticket_view(
 
     try:
         parsed = parse_ticket_input(form)
-        ticket = create_ticket(session, parsed, issued_by=user.id)
+        ticket = create_ticket(
+            session,
+            parsed,
+            issued_by=user.id,
+            nic_hmac_key=request.app.state.settings.nic_hmac_key,
+        )
     except TicketValidationError as exc:
+        form["nic"] = ""
         return render(
             request,
             "ticket_new.html",
@@ -182,12 +189,23 @@ async def create_ticket_view(
             status_code=400,
         )
     except DuplicateBankReference:
+        form["nic"] = ""
         return render(
             request,
             "ticket_new.html",
             user=user,
             form=form,
             errors=["That bank reference is already attached to another ticket."],
+            status_code=400,
+        )
+    except DuplicateNIC:
+        form["nic"] = ""
+        return render(
+            request,
+            "ticket_new.html",
+            user=user,
+            form=form,
+            errors=["A ticket has already been issued for this NIC."],
             status_code=400,
         )
 

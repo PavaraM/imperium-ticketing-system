@@ -2,6 +2,7 @@
 
 from sqlalchemy import create_engine, text
 
+from app.migrations.ticket_nic import migrate_ticket_nic
 from app.migrations.ticket_payments import migrate_ticket_payments
 
 
@@ -16,6 +17,8 @@ def test_legacy_tickets_migrate_as_paid_full_tickets(tmp_path):
 
     migrate_ticket_payments(engine)
     migrate_ticket_payments(engine)
+    migrate_ticket_nic(engine)
+    migrate_ticket_nic(engine)
 
     with engine.connect() as connection:
         row = connection.execute(
@@ -25,4 +28,9 @@ def test_legacy_tickets_migrate_as_paid_full_tickets(tmp_path):
             )
         ).one()
     assert row == (150000, 150000, "full", None)
+    with engine.connect() as connection:
+        columns = {row[1] for row in connection.execute(text("PRAGMA table_info(tickets)"))}
+        indexes = {row[1]: row[2] for row in connection.execute(text("PRAGMA index_list(tickets)"))}
+    assert "nic_fingerprint" in columns
+    assert indexes["uq_tickets_nic_fingerprint"] == 1
     engine.dispose()

@@ -11,8 +11,10 @@ from sqlmodel import Session, SQLModel, select
 
 from app.config import Settings
 from app.db import create_db_engine
+from app.migrations.ticket_nic import migrate_ticket_nic
 from app.migrations.ticket_payments import migrate_ticket_payments
 from app.models import EmailStatus, Ticket, TicketStatus, User
+from app.services.tickets import nic_fingerprint
 from app.services.users import create_ticketer, get_by_username, seed_admin
 
 DEMO_PASSWORD = "demo-pass-123"
@@ -76,6 +78,7 @@ def seed_demo_data(
     engine = create_db_engine(settings)
     SQLModel.metadata.create_all(engine)
     migrate_ticket_payments(engine)
+    migrate_ticket_nic(engine)
     created = 0
     skipped = 0
     staff_names: list[str] = []
@@ -129,6 +132,7 @@ def seed_demo_data(
                         ),
                         email=f"guest{index:02d}@example.com",
                         whatsapp_number=f"077{1000000 + index:07d}",
+                        nic_fingerprint=nic_fingerprint(f"2000{index:08d}", settings.nic_hmac_key),
                         batch=None if index % 9 == 0 else BATCHES[index % len(BATCHES)],
                         amount_paid=amount,
                         total_price=amount,

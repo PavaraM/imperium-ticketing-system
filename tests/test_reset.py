@@ -19,6 +19,7 @@ def _issue(client, reference: str, name: str = "Reset Guest") -> int:
             "name": name,
             "email": "reset@example.com",
             "whatsapp_number": "0771234567",
+            "nic": "200012345678",
             "batch": "Batch A",
             "amount": "1500",
             "bank_reference": reference,

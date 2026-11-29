@@ -8,6 +8,8 @@ I built this for our school’s batch party. Ready-made ticketing services were 
 
 The app supports staff issuing tickets to paid guests and checking them in by QR code. The rest of this project focuses on how it is built, deployed, and operated.
 
+Each new ticket requires a Sri Lankan NIC. The app stores a keyed HMAC fingerprint instead of the NIC itself and enforces uniqueness in SQLite. Existing tickets remain unchanged and are not covered by NIC matching. Set a separate `NIC_HMAC_KEY` before starting the updated app and keep it stable for the lifetime of the database; changing it makes prior fingerprints impossible to match.
+
 Full tickets are paid in full when issued and receive one ticket email. Half tickets reserve a place with a 50% deposit and receive a QR-free reservation notice; they do not allow entry until an admin records the remaining payment. The balance is due seven days before `EVENT_DATETIME`; after that cutoff, recording payment requires explicit admin confirmation. Once fully paid, the guest receives the entry ticket email. Existing tickets are migrated as paid full tickets when the app starts.
 
 ## DevOps goals
@@ -73,7 +75,7 @@ The server needs only `compose.yaml`, `Caddyfile` and `.env`; it does not need a
 
 ### Configure
 
-Before the first start, edit `.env` and set a unique `SECRET_KEY`, event details, and a strong `ADMIN_PASSWORD`. The admin password is seeded once and cannot be changed from the UI; changing `ADMIN_PASSWORD` later does not change the existing account. Configure production mail settings as needed. Set `COOKIE_SECURE=true` and `TRUST_PROXY=true` when using the included Caddy proxy. Keep `.env` private.
+Before the first start, edit `.env` and set a unique `SECRET_KEY`, a separate stable `NIC_HMAC_KEY`, event details, and a strong `ADMIN_PASSWORD`. The admin password is seeded once and cannot be changed from the UI; changing `ADMIN_PASSWORD` later does not change the existing account. Configure production mail settings as needed. Set `COOKIE_SECURE=true` and `TRUST_PROXY=true` when using the included Caddy proxy. Keep `.env` private.
 
 ```bash
 docker compose pull && docker compose up -d
@@ -138,6 +140,7 @@ All settings are environment variables and are documented in `.env.example`.
 
 | Setting | Purpose |
 |---|---|
+| `NIC_HMAC_KEY` | Stable, separate secret used to fingerprint NICs for duplicate prevention. Do not rotate while the database contains tickets. |
 | `SECRET_KEY` | Required signing key for sessions. Generate a long random value. |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Required credentials for the initial admin seed. |
 | `DB_PATH` | SQLite path; defaults to `var/tickets.db` inside the persistent volume. |

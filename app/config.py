@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     secret_key: str = Field(min_length=16)
+    nic_hmac_key: str = Field(min_length=32)
     db_path: Path = Path("var/tickets.db")
 
     admin_username: str = Field(min_length=3, max_length=32)

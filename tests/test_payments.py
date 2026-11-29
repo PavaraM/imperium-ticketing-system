@@ -189,6 +189,7 @@ def test_half_ticket_price_must_split_evenly(admin_client, app):
             "name": "Test Guest Odd Price",
             "email": "odd@example.com",
             "whatsapp_number": "0770000005",
+            "nic": "200012345680",
             "ticket_type": "half",
             "amount": "1500.01",
             "bank_reference": "HALF-0005",

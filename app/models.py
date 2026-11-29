@@ -56,6 +56,7 @@ class Ticket(SQLModel, table=True):
     __table_args__ = (
         sa.CheckConstraint("amount_paid >= 0", name="ck_tickets_amount_paid"),
         sa.CheckConstraint("total_price >= 0", name="ck_tickets_total_price"),
+        sa.Index("uq_tickets_nic_fingerprint", "nic_fingerprint", unique=True),
     )
 
     id: int | None = Field(default=None, primary_key=True)
@@ -63,6 +64,7 @@ class Ticket(SQLModel, table=True):
     name: str = Field(max_length=120)
     email: str = Field(max_length=254)
     whatsapp_number: str = Field(max_length=32)
+    nic_fingerprint: str | None = Field(default=None, max_length=64)
     batch: str | None = Field(default=None, max_length=60)
     # Money is stored in minor units (cents) to keep arithmetic exact.
     amount_paid: int = Field(default=0, ge=0)

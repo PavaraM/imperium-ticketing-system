@@ -12,6 +12,7 @@ VALID_TICKET = {
     "name": "Test Guest One",
     "email": "guest1@example.com",
     "whatsapp_number": "0770000001",
+    "nic": "200012345678",
     "batch": "2026 A/L Commerce",
     "amount": "1500",
     "bank_reference": "TEST-REF-001",
@@ -19,7 +20,13 @@ VALID_TICKET = {
 
 
 def create(client, **overrides):
-    data = {**VALID_TICKET, **overrides}
+    reference = overrides.get("bank_reference", VALID_TICKET["bank_reference"])
+    fake_nic_suffix = sum(ord(character) for character in reference)
+    data = {
+        **VALID_TICKET,
+        "nic": f"2000{fake_nic_suffix:08d}",
+        **overrides,
+    }
     return client.post("/tickets", data=data, follow_redirects=False)
 
 
@@ -63,13 +70,71 @@ def test_tokens_are_unique_and_qr_is_served(admin_client, app):
 
 
 def test_duplicate_bank_reference_is_rejected(admin_client, app):
-    assert create(admin_client).status_code == 303
+    assert create(admin_client, nic=VALID_TICKET["nic"]).status_code == 303
 
     response = create(admin_client, email="other@example.com", name="Test Guest Two")
 
     assert response.status_code == 400
     assert "already attached" in response.text
     assert len(stored(app)) == 1
+
+
+def test_duplicate_nic_is_rejected_across_old_and_new_formats(admin_client, app):
+    assert create(admin_client, nic="855420159V").status_code == 303
+
+    response = create(
+        admin_client,
+        nic="19 85542 0 0159",
+        bank_reference="TEST-REF-OTHER",
+        email="other@example.com",
+        name="Test Guest Two",
+        ticket_type="half",
+    )
+
+    assert response.status_code == 400
+    assert "already been issued" in response.text
+    assert "855420159" not in response.text
+    assert len(stored(app)) == 1
+
+
+def test_duplicate_nic_is_rejected_even_when_previous_ticket_is_revoked(admin_client, app, session):
+    assert create(admin_client, nic=VALID_TICKET["nic"]).status_code == 303
+    ticket = stored(app)[0]
+    ticket.status = TicketStatus.revoked
+    session.add(ticket)
+    session.commit()
+
+    response = create(
+        admin_client,
+        bank_reference="TEST-REF-OTHER",
+        email="other@example.com",
+        name="Test Guest Two",
+        nic=VALID_TICKET["nic"],
+    )
+
+    assert response.status_code == 400
+    assert len(stored(app)) == 1
+
+
+def test_nic_is_required_and_validated(admin_client, app):
+    missing = create(admin_client, nic="")
+    malformed = create(admin_client, bank_reference="TEST-REF-BAD", nic="not-a-nic")
+
+    assert missing.status_code == 400
+    assert malformed.status_code == 400
+    assert "NIC:" in malformed.text
+    assert stored(app) == []
+
+
+def test_nic_is_stored_only_as_a_fingerprint(admin_client, app):
+    nic = "200012345678"
+    response = create(admin_client, nic=nic)
+    ticket = stored(app)[0]
+
+    assert response.status_code == 303
+    assert ticket.nic_fingerprint is not None
+    assert ticket.nic_fingerprint != nic
+    assert nic not in response.text
 
 
 def test_bank_reference_duplicate_ignores_case(admin_client, app):

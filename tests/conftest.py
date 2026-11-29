@@ -18,6 +18,7 @@ def settings(tmp_path) -> Settings:
         _env_file=None,
         db_path=tmp_path / "test.db",
         secret_key="test-secret-key-1234567890",
+        nic_hmac_key="test-nic-fingerprint-secret-1234567890",
         admin_username=ADMIN_USERNAME,
         admin_password=ADMIN_PASSWORD,
         event_name="Test Party",
