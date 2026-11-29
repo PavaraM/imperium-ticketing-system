@@ -4,6 +4,7 @@
 
 {% block content %}
   <p class="crumb"><a href="/tickets">← All tickets</a></p>
+  <p class="eyebrow">Ticket management</p>
   <h1>New ticket</h1>
   <p class="lede">Issue a full ticket after full payment, or reserve a half ticket with a 50% deposit.</p>
 
@@ -15,51 +16,73 @@
     </div>
   {% endif %}
 
-  <form method="post" action="/tickets" class="panel panel-narrow stack" autocomplete="off">
-    <label for="name">Guest name
-      <input id="name" name="name" value="{{ form.get('name', '') }}" required
-             minlength="2" maxlength="120" autocomplete="name">
-    </label>
+  <form method="post" action="/tickets" class="ticket-form-layout" autocomplete="off">
+    <section class="panel ticket-form-panel">
+      <div class="section-heading">
+        <span class="step-number" aria-hidden="true">1</span>
+        <div><h2>Guest details</h2><p class="muted">Enter the details used to deliver the ticket.</p></div>
+      </div>
+      <div class="field-grid">
+        <label for="name">Guest name
+          <input id="name" name="name" value="{{ form.get('name', '') }}" required
+                 minlength="2" maxlength="120" autocomplete="name">
+        </label>
+        <label for="email">Email
+          <input id="email" name="email" type="email" value="{{ form.get('email', '') }}"
+                 required maxlength="254" autocomplete="email" inputmode="email">
+        </label>
+        <label for="whatsapp_number">WhatsApp number
+          <input id="whatsapp_number" name="whatsapp_number" type="tel"
+                 value="{{ form.get('whatsapp_number', '') }}" required maxlength="32"
+                 autocomplete="tel" inputmode="tel" placeholder="0771234567">
+        </label>
+        <label for="nic">National Identity Card (NIC)
+          <input id="nic" name="nic" value="{{ form.get('nic', '') }}" required maxlength="16"
+                 autocomplete="off" placeholder="e.g. 200012345678 or 901234567V">
+        </label>
+        <label for="batch">Batch <span class="muted">(optional)</span>
+          <input id="batch" name="batch" value="{{ form.get('batch', '') }}" maxlength="60"
+                 placeholder="e.g. 2026 A/L Commerce">
+        </label>
+      </div>
+    </section>
 
-    <label for="email">Email
-      <input id="email" name="email" type="email" value="{{ form.get('email', '') }}"
-             required maxlength="254" autocomplete="email" inputmode="email">
-    </label>
+    <section class="panel ticket-form-panel payment-panel">
+      <div class="section-heading">
+        <span class="step-number" aria-hidden="true">2</span>
+        <div><h2>Ticket and payment</h2><p class="muted">Choose the ticket and enter the transfer details.</p></div>
+      </div>
+      <div class="stack">
+        <label for="ticket_type">Ticket type
+          <select id="ticket_type" name="ticket_type">
+            <option value="full" {% if form.get('ticket_type', 'full') == 'full' %}selected{% endif %}>Full ticket · paid in full</option>
+            <option value="half" {% if form.get('ticket_type') == 'half' %}selected{% endif %}>Half ticket · 50% deposit</option>
+          </select>
+        </label>
+        <label for="amount">Full ticket price ({{ currency }})
+          <input id="amount" name="amount" value="{{ form.get('amount', '') }}" required
+                 inputmode="decimal" placeholder="e.g. 1500" aria-describedby="amount-help">
+        </label>
+        <p id="amount-help" class="field-help">For a half ticket, the total must split evenly into cents.</p>
 
-    <label for="whatsapp_number">WhatsApp number
-      <input id="whatsapp_number" name="whatsapp_number" type="tel"
-             value="{{ form.get('whatsapp_number', '') }}" required maxlength="32"
-             autocomplete="tel" inputmode="tel" placeholder="0771234567">
-    </label>
+        <section class="payment-summary" data-currency="{{ currency }}"
+                 aria-labelledby="payment-summary-title" aria-live="polite">
+          <h3 id="payment-summary-title">Payment summary</h3>
+          <dl>
+            <div><dt>Total price</dt><dd id="summary-total">—</dd></div>
+            <div><dt>Collected now</dt><dd id="summary-now">—</dd></div>
+            <div><dt>Balance due</dt><dd id="summary-balance">—</dd></div>
+          </dl>
+          <p id="summary-note" class="muted">Enter the full ticket price to preview the payment.</p>
+        </section>
 
-    <label for="nic">National Identity Card (NIC)
-      <input id="nic" name="nic" value="{{ form.get('nic', '') }}" required maxlength="16"
-             autocomplete="off" placeholder="e.g. 200012345678 or 901234567V">
-    </label>
-
-    <label for="batch">Batch <span class="muted">(optional)</span>
-      <input id="batch" name="batch" value="{{ form.get('batch', '') }}" maxlength="60"
-             placeholder="e.g. 2026 A/L Commerce">
-    </label>
-
-    <label for="ticket_type">Ticket type
-      <select id="ticket_type" name="ticket_type">
-        <option value="full" {% if form.get('ticket_type', 'full') == 'full' %}selected{% endif %}>Full ticket · paid in full</option>
-        <option value="half" {% if form.get('ticket_type') == 'half' %}selected{% endif %}>Half ticket · 50% deposit, balance due 7 days before event</option>
-      </select>
-    </label>
-
-    <label for="amount">Full ticket price ({{ currency }})
-      <input id="amount" name="amount" value="{{ form.get('amount', '') }}" required
-             inputmode="decimal" placeholder="e.g. 1500">
-    </label>
-    <p class="muted">A full ticket collects the full price now. A half ticket collects half now and blocks entry until the balance is recorded.</p>
-
-    <label for="bank_reference">Bank reference
-      <input id="bank_reference" name="bank_reference" value="{{ form.get('bank_reference', '') }}"
-             required minlength="3" maxlength="80" placeholder="Reference on the transfer">
-    </label>
-
-    <button type="submit" class="button">Create ticket and email QR</button>
+        <label for="bank_reference">Bank reference
+          <input id="bank_reference" name="bank_reference" value="{{ form.get('bank_reference', '') }}"
+                 required minlength="3" maxlength="80" placeholder="Reference on the transfer">
+        </label>
+        <button type="submit" class="button ticket-submit">Create ticket and email QR</button>
+      </div>
+    </section>
   </form>
+  <script src="/static/ticket-form.js" defer></script>
 {% endblock %}

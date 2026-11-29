@@ -54,7 +54,7 @@
               </form>
               <form method="post" action="/admin/users/{{ account.id }}/password"
                     class="password-reset">
-                <label class="sr-only" for="password-{{ account.id }}">
+                <label class="visually-hidden" for="password-{{ account.id }}">
                   New password for {{ account.username }}
                 </label>
                 <input id="password-{{ account.id }}" type="password" name="password"

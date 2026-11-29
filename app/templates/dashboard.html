@@ -3,8 +3,18 @@
 {% block title %}Dashboard · {{ event_name }}{% endblock %}
 
 {% block content %}
-  <h1 class="display">Event dashboard</h1>
-  <p class="lede">{{ event_name }}{% if event_date %} · {{ event_date }}{% endif %}{% if event_venue %} · {{ event_venue }}{% endif %}</p>
+  <div class="dashboard-head">
+    <div>
+      <p class="eyebrow">Management overview</p>
+      <h1 class="display">Event dashboard</h1>
+      <p class="lede">{{ event_name }}{% if event_date %} · {{ event_date }}{% endif %}{% if event_venue %} · {{ event_venue }}{% endif %}</p>
+    </div>
+    <div class="dashboard-actions" aria-label="Quick actions">
+      <a class="button" href="/tickets/new">Issue ticket</a>
+      <a class="button button-quiet" href="/tickets">Find a ticket</a>
+      <a class="button button-quiet dashboard-scan" href="/scan">Start scanning</a>
+    </div>
+  </div>
 
   <dl class="stats">
     <div class="stat">
