@@ -17,7 +17,6 @@
   const searchStatus = document.getElementById("search-status");
   const searchResults = document.getElementById("search-results");
 
-  const RESET_DELAY_MS = 1400;
   const DUPLICATE_WINDOW_MS = 4000;
 
   const KICKERS = {
@@ -43,7 +42,6 @@
   let busy = false;
   let current = null;
   let lastScan = { value: "", at: 0 };
-  let resetTimer = 0;
   let searching = false;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -96,6 +94,7 @@
   function render(data) {
     const state = data.state || "unknown";
     resultEl.hidden = false;
+    setStatus("Review this result, then choose an action to continue scanning.");
     resultEl.className = "scan-result " + (state === "valid" ? "is-valid" : "is-danger");
     kickerEl.textContent = KICKERS[state] || "Ticket";
     nameEl.textContent = data.name || "Unknown ticket";
@@ -114,6 +113,7 @@
   function showFailure(status) {
     current = null;
     resultEl.hidden = false;
+    setStatus("Result held. Choose Scan next to try again.");
     resultEl.className = "scan-result is-danger";
     kickerEl.textContent = status === 422 ? "Not a ticket" : "Lookup failed";
     nameEl.textContent = status === 422 ? "Unreadable code" : "Could not reach the server";
@@ -124,11 +124,16 @@
   }
 
   function resetPanel() {
-    window.clearTimeout(resetTimer);
     resultEl.hidden = true;
     admitBtn.hidden = true;
     current = null;
     busy = false;
+    lastScan = { value: "", at: 0 };
+    setStatus(
+      cameraOn
+        ? "Ready. Point the camera at a guest’s QR."
+        : "Start the camera or use manual search below.",
+    );
   }
 
   async function lookup(requestBody) {
@@ -136,7 +141,6 @@
       return;
     }
     busy = true;
-    window.clearTimeout(resetTimer);
     try {
       const { ok, status, data } = await postJson("/api/scan/lookup", requestBody);
       if (!ok) {
@@ -171,10 +175,10 @@
         batchEl.textContent = batchLabel(data.batch);
         batchEl.hidden = !data.batch;
         noteEl.textContent =
-          "Admitted at " + (data.checked_in_at || "now") + ". Ready for the next guest.";
+          "Admitted at " + (data.checked_in_at || "now") + ". Tap Next guest when ready.";
         admitBtn.hidden = true;
         dismissBtn.textContent = "Next guest";
-        resetTimer = window.setTimeout(resetPanel, RESET_DELAY_MS);
+        setStatus("Admission recorded. Tap Next guest when ready.");
       } else {
         render(data);
         busy = false;
@@ -189,7 +193,7 @@
 
   function onScan(text) {
     const value = String(text || "").trim();
-    if (!value || busy) {
+    if (!value || busy || !resultEl.hidden) {
       return;
     }
     const now = Date.now();

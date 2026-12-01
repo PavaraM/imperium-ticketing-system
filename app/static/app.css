@@ -1113,8 +1113,27 @@ select:focus-visible {
     margin-bottom: 0.75rem;
   }
 
+  .door-page {
+    max-width: none;
+  }
+
   .door-page .scan-shell {
     margin-top: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .door-page .reader {
+    height: max(10rem, min(74vw, 38vh));
+    aspect-ratio: auto;
+  }
+
+  .door-page .scan-result {
+    margin-block: 0.75rem;
+    padding: 1rem;
+  }
+
+  .door-page .scan-actions .button {
+    min-height: 60px;
   }
 }
 
