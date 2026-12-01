@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{% block title %}{{ event_name }}{% endblock %}</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/app.css?v=3">
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -26,7 +26,7 @@
             </svg>
             <span>Tickets</span>
           </a>
-          <a href="/scan" {% if request.url.path == "/scan" %}aria-current="page"{% endif %}>
+          <a href="/scan" class="nav-scan" {% if request.url.path == "/scan" %}aria-current="page"{% endif %}>
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3" />
               <path d="M8 8h3v3H8zm6 0h2m-2 3h2m-8 3h2v2H8zm5 0h3v3h-3z" />
@@ -43,6 +43,7 @@
             </a>
           {% endif %}
         </nav>
+        <a class="button button-quiet quick-issue" href="/tickets/new">New ticket</a>
         <form method="post" action="/logout" class="signout">
           <button type="submit" class="link-button">Sign out</button>
         </form>

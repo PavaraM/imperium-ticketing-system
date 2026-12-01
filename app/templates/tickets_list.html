@@ -27,10 +27,16 @@
   {% endif %}
 
   <form class="toolbar" method="get" action="/tickets" role="search">
-    <label class="sr-only" for="q">Search tickets</label>
+    <label class="visually-hidden" for="q">Search tickets</label>
     <input id="q" name="q" value="{{ q }}" placeholder="Name, email, phone or bank reference"
            inputmode="search" autocomplete="off">
-    {% if email %}<input type="hidden" name="email" value="{{ email }}">{% endif %}
+    <label class="visually-hidden" for="email-filter">Email delivery status</label>
+    <select id="email-filter" name="email" aria-label="Email delivery status">
+      <option value="">All email states</option>
+      <option value="sent" {% if email == 'sent' %}selected{% endif %}>Sent</option>
+      <option value="pending" {% if email == 'pending' %}selected{% endif %}>Pending</option>
+      <option value="failed" {% if email == 'failed' %}selected{% endif %}>Failed</option>
+    </select>
     <button type="submit" class="button button-quiet">Search</button>
   </form>
 

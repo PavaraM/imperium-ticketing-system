@@ -3,6 +3,7 @@
   --ink-soft: #52635e;
   --paper: #f3f7f5;
   --surface: #ffffff;
+  --surface-raised: linear-gradient(145deg, #fff 35%, #f9fcfa 100%);
   --line: #dce6e1;
   --accent: #176b56;
   --accent-soft: #e6f2ec;
@@ -74,6 +75,15 @@ a {
 .muted {
   color: var(--ink-soft);
   font-size: 0.9rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 
 /* ---------- Navigation ---------- */
@@ -165,6 +175,13 @@ a {
   background: rgb(255 255 255 / 8%);
 }
 
+.quick-issue {
+  min-height: 40px;
+  padding: 0.4rem 0.8rem;
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 96%);
+}
+
 /* ---------- Layout ---------- */
 
 .page {
@@ -174,12 +191,12 @@ a {
 }
 
 .panel {
-  background: var(--surface);
+  background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 1.5rem;
   margin-top: 1.5rem;
-  box-shadow: 0 8px 28px rgb(28 54 43 / 4%);
+  box-shadow: 0 10px 30px rgb(28 54 43 / 5%), 0 1px 2px rgb(28 54 43 / 3%);
 }
 
 .panel-narrow {
@@ -305,7 +322,7 @@ select:focus-visible {
 .login {
   max-width: 26rem;
   margin: clamp(2rem, 10vh, 6rem) auto 0;
-  background: var(--surface);
+  background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 2.25rem;
@@ -326,12 +343,30 @@ select:focus-visible {
   margin: 1.75rem 0 0;
 }
 
+.dashboard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.dashboard-head .lede {
+  margin-bottom: 0;
+}
+
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 .stat {
-  background: var(--surface);
+  background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 1.2rem 1.25rem;
-  box-shadow: 0 8px 24px rgb(28 54 43 / 4%);
+  box-shadow: 0 10px 26px rgb(28 54 43 / 5%), 0 1px 2px rgb(28 54 43 / 3%);
 }
 
 .stat dt {
@@ -483,6 +518,12 @@ select:focus-visible {
   margin-bottom: 1.25rem;
 }
 
+.toolbar[role="search"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12rem auto;
+  align-items: center;
+}
+
 .toolbar input {
   flex: 1;
   min-width: 0;
@@ -492,9 +533,109 @@ select:focus-visible {
   flex: none;
 }
 
+.toolbar select {
+  min-width: 0;
+}
+
 .empty {
   margin-top: 2rem;
   color: var(--ink-soft);
+}
+
+/* ---------- Ticket creation ---------- */
+
+.ticket-form-layout {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.ticket-form-panel {
+  min-width: 0;
+  margin: 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.section-heading h2 {
+  margin: 0 0 0.25rem;
+}
+
+.section-heading p {
+  margin: 0;
+}
+
+.step-number {
+  display: grid;
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.field-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.field-help {
+  margin: -0.6rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.payment-summary {
+  padding: 1rem;
+  border: 1px solid #c9e2d4;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f2f8f4, #fff);
+}
+
+.payment-summary h3 {
+  margin: 0 0 0.65rem;
+  font-size: 0.95rem;
+}
+
+.payment-summary dl {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.payment-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.payment-summary dt {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.payment-summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  text-align: right;
+}
+
+.payment-summary p {
+  margin: 0.65rem 0 0;
+}
+
+.ticket-submit {
+  width: 100%;
 }
 
 .errors {
@@ -651,6 +792,22 @@ select:focus-visible {
     grid-template-columns: 9rem minmax(0, 1fr);
     align-items: baseline;
   }
+
+  .field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .ticket-form-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(20rem, 0.8fr);
+    align-items: start;
+  }
+
+  .payment-panel {
+    position: sticky;
+    top: 1rem;
+  }
 }
 
 @media (max-width: 30rem) {
@@ -740,6 +897,10 @@ select:focus-visible {
     flex-direction: column;
   }
 
+  .toolbar[role="search"] {
+    grid-template-columns: minmax(0, 1fr) 10rem auto;
+  }
+
   .toolbar .button,
   .page-actions .button,
   .stack > .button {
@@ -801,6 +962,12 @@ select:focus-visible {
   .password-reset input,
   .password-reset .button {
     width: 100%;
+  }
+}
+
+@media (max-width: 30rem) {
+  .toolbar[role="search"] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -876,8 +1043,97 @@ select:focus-visible {
     outline-offset: 1px;
   }
 
+  .nav a.nav-scan {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 750;
+    box-shadow: 0 3px 10px rgb(23 107 86 / 22%);
+  }
+
+  .nav a.nav-scan .nav-icon {
+    stroke-width: 2;
+  }
+
+  .nav a.nav-scan[aria-current="page"] {
+    background: #105b47;
+    color: #fff;
+  }
+
+  .quick-issue {
+    display: none;
+  }
+
   .page {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  .dashboard-head {
+    align-items: flex-start;
+  }
+
+  .dashboard-actions {
+    width: 100%;
+  }
+
+  .dashboard-actions .button {
+    flex: 1 1 auto;
+  }
+
+  .dashboard-actions .dashboard-scan {
+    order: -1;
+    flex-basis: 100%;
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .dashboard-actions .dashboard-scan:hover {
+    background: #105b47;
+    color: #fff;
+  }
+
+  .scan-actions {
+    flex-direction: column;
+  }
+
+  .scan-actions .button {
+    flex: none;
+    width: 100%;
+  }
+
+  .ticket-form-layout {
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .ticket-form-panel {
+    padding: 1rem;
+  }
+
+  .door-page > .lede {
+    margin-bottom: 0.75rem;
+  }
+
+  .door-page {
+    max-width: none;
+  }
+
+  .door-page .scan-shell {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .door-page .reader {
+    height: max(10rem, min(74vw, 38vh));
+    aspect-ratio: auto;
+  }
+
+  .door-page .scan-result {
+    margin-block: 0.75rem;
+    padding: 1rem;
+  }
+
+  .door-page .scan-actions .button {
+    min-height: 60px;
   }
 }
 
@@ -889,8 +1145,14 @@ select:focus-visible {
   margin-inline: auto;
 }
 
+.door-page {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
 .scan-shell {
   padding: 1rem;
+  margin-top: 1rem;
 }
 
 .reader {
