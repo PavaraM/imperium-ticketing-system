@@ -35,7 +35,7 @@ def test_admin_refunds_ticket_and_blocks_scanning(admin_client, session: Session
     assert lookup.json()["state"] == "refunded"
     assert admin_client.post("/api/scan/checkin", json={"token": ticket.token}).status_code == 409
     dashboard = admin_client.get("/")
-    assert '<dt>Tickets sold</dt>\n      <dd>0</dd>' in dashboard.text
+    assert "<dt>Tickets sold</dt>\n      <dd>0</dd>" in dashboard.text
     assert "Refunded tickets are left out" in dashboard.text
 
 
