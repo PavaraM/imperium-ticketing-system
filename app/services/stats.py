@@ -6,6 +6,8 @@ from sqlmodel import Session, func, select
 
 from app.models import EmailStatus, Role, Ticket, TicketStatus, TicketType, User
 
+EXCLUDED_SALES_STATUSES = (TicketStatus.revoked, TicketStatus.refunded)
+
 
 @dataclass(slots=True)
 class Totals:
@@ -56,8 +58,9 @@ def count_tickets(
 
 
 def ticket_totals(session: Session, *, issued_by: int | None = None) -> Totals:
-    sold = count_tickets(session, issued_by=issued_by) - count_tickets(
-        session, TicketStatus.revoked, issued_by=issued_by
+    excluded_statuses = EXCLUDED_SALES_STATUSES
+    sold = count_tickets(session, issued_by=issued_by) - sum(
+        count_tickets(session, status, issued_by=issued_by) for status in excluded_statuses
     )
     collected = case(
         (
@@ -67,7 +70,7 @@ def ticket_totals(session: Session, *, issued_by: int | None = None) -> Totals:
         else_=Ticket.amount_paid,
     )
     revenue_statement = select(func.coalesce(func.sum(collected), 0)).where(
-        Ticket.status != TicketStatus.revoked
+        Ticket.status.not_in(excluded_statuses)
     )
     failed_statement = (
         select(func.count())
@@ -77,7 +80,7 @@ def ticket_totals(session: Session, *, issued_by: int | None = None) -> Totals:
                 Ticket.email_status == EmailStatus.failed,
                 Ticket.reservation_email_status == EmailStatus.failed,
             ),
-            Ticket.status != TicketStatus.revoked,
+            Ticket.status.not_in(excluded_statuses),
         )
     )
     if issued_by is not None:
@@ -95,7 +98,8 @@ def ticket_totals(session: Session, *, issued_by: int | None = None) -> Totals:
 
 
 def sales_by_staff(session: Session, *, issued_by: int | None = None) -> list[SalesRow]:
-    """Issued tickets and revenue per staff account, revoked ones excluded."""
+    """Issued tickets and revenue per staff account, cancelled tickets excluded."""
+    excluded_statuses = EXCLUDED_SALES_STATUSES
     admitted_count = func.coalesce(
         func.sum(case((Ticket.status == TicketStatus.checked_in, 1), else_=0)), 0
     )
@@ -116,7 +120,7 @@ def sales_by_staff(session: Session, *, issued_by: int | None = None) -> list[Sa
         )
         .join(
             Ticket,
-            (Ticket.issued_by == User.id) & (Ticket.status != TicketStatus.revoked),
+            (Ticket.issued_by == User.id) & Ticket.status.not_in(excluded_statuses),
             isouter=True,
         )
         .group_by(User.id)

@@ -11,12 +11,12 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator
-from sqlalchemy import update
+from sqlalchemy import case, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, or_, select
 
 from app.config import Settings
-from app.models import EmailStatus, Ticket, TicketStatus, TicketType, User
+from app.models import EmailStatus, Ticket, TicketStatus, TicketType, User, utcnow
 
 PHONE_RE = re.compile(r"^\+?[0-9]{9,15}$")
 MAX_AMOUNT = Decimal("10000000")
@@ -265,6 +265,63 @@ def revoke_ticket(session: Session, ticket_id: int) -> str:
     if ticket.status is TicketStatus.revoked:
         return "already_revoked"
     return "checked_in"
+
+
+def refund_ticket(session: Session, ticket_id: int, actor: User, reference: str) -> str:
+    """Record the full paid amount and block a ticket from entry atomically."""
+    if get_ticket(session, ticket_id) is None:
+        return "missing"
+    normalized = reference.strip().upper()
+    if not 3 <= len(normalized) <= 80:
+        return "invalid_reference"
+
+    duplicate = session.exec(
+        select(Ticket.id).where(
+            or_(
+                Ticket.bank_reference == normalized,
+                Ticket.balance_payment_reference == normalized,
+                Ticket.refund_reference == normalized,
+            )
+        )
+    ).first()
+    if duplicate is not None:
+        return "duplicate_reference"
+
+    now = utcnow()
+    amount = case(
+        (Ticket.balance_paid_at.is_not(None), Ticket.total_price),
+        else_=Ticket.amount_paid,
+    )
+    result = session.execute(
+        update(Ticket)
+        .where(
+            Ticket.id == ticket_id,
+            Ticket.status.in_((TicketStatus.valid, TicketStatus.revoked)),
+            Ticket.checked_in_at.is_(None),
+        )
+        .values(
+            status=TicketStatus.refunded,
+            refunded_amount=amount,
+            refund_reference=normalized,
+            refunded_at=now,
+            refunded_by=actor.id,
+        )
+    )
+    if result.rowcount != 1:
+        session.rollback()
+        ticket = get_ticket(session, ticket_id)
+        if ticket is None:
+            return "missing"
+        if ticket.status is TicketStatus.refunded:
+            return "already_refunded"
+        return "checked_in"
+
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        return "duplicate_reference"
+    return "refunded"
 
 
 def event_payment_deadline(settings: Settings) -> datetime:

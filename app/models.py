@@ -18,6 +18,7 @@ class TicketStatus(StrEnum):
     valid = "valid"
     checked_in = "checked_in"
     revoked = "revoked"
+    refunded = "refunded"
 
 
 class TicketType(StrEnum):
@@ -81,3 +82,7 @@ class Ticket(SQLModel, table=True):
     checked_in_by: int | None = Field(default=None, foreign_key="users.id")
     email_status: EmailStatus = Field(default=EmailStatus.pending)
     reservation_email_status: EmailStatus | None = Field(default=None)
+    refunded_amount: int | None = Field(default=None, ge=0)
+    refund_reference: str | None = Field(default=None, max_length=80)
+    refunded_at: datetime | None = Field(default=None)
+    refunded_by: int | None = Field(default=None, foreign_key="users.id")

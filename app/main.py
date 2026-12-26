@@ -11,6 +11,7 @@ from app.config import Settings, get_settings
 from app.db import create_db_engine
 from app.migrations.ticket_nic import migrate_ticket_nic
 from app.migrations.ticket_payments import migrate_ticket_payments
+from app.migrations.ticket_refunds import migrate_ticket_refunds
 from app.ratelimit import LoginRateLimiter
 from app.routers import admin, auth, pages, scan, tickets
 from app.security import origin_guard
@@ -30,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         SQLModel.metadata.create_all(engine)
         migrate_ticket_payments(engine)
         migrate_ticket_nic(engine)
+        migrate_ticket_refunds(engine)
         with Session(engine) as session:
             seed_admin(session, settings)
         yield

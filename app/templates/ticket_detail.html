@@ -10,8 +10,8 @@
       <h1>{{ ticket.name }}</h1>
       <p class="muted">Ticket #{{ ticket.id }}</p>
     </div>
-    <span class="badge badge-{% if ticket.ticket_type.value == 'half' and not ticket.balance_paid_at %}payment_due{% else %}{{ ticket.status.value }}{% endif %}">
-      {% if ticket.ticket_type.value == "half" and not ticket.balance_paid_at %}
+    <span class="badge badge-{% if ticket.status.value == 'valid' and ticket.ticket_type.value == 'half' and not ticket.balance_paid_at %}payment_due{% else %}{{ ticket.status.value }}{% endif %}">
+      {% if ticket.status.value == "valid" and ticket.ticket_type.value == "half" and not ticket.balance_paid_at %}
         {% if payment_overdue %}payment overdue{% else %}payment due{% endif %}
       {% else %}
         {{ ticket.status.value | replace("_", " ") }}
@@ -108,6 +108,20 @@
             <dd>{{ checker.username if checker else "—" }}</dd>
           </div>
         {% endif %}
+        {% if ticket.refunded_at %}
+          <div class="fact">
+            <dt>Refunded amount</dt>
+            <dd>{{ currency }} {{ ticket.refunded_amount | money }}</dd>
+          </div>
+          <div class="fact">
+            <dt>Refund reference</dt>
+            <dd><code>{{ ticket.refund_reference }}</code></dd>
+          </div>
+          <div class="fact">
+            <dt>Refunded</dt>
+            <dd>{{ ticket.refunded_at | local_time(event_tz) }} · {{ refund_user.username if refund_user else "—" }}</dd>
+          </div>
+        {% endif %}
       </dl>
     </section>
 
@@ -130,8 +144,8 @@
           {% endif %}
         </button>
       </form>
-      {% if user.role.value == "admin" and ticket.status.value == "valid" %}
-        {% if ticket.ticket_type.value == "half" and not ticket.balance_paid_at %}
+      {% if user.role.value == "admin" and ticket.status.value in ("valid", "revoked") %}
+        {% if ticket.status.value == "valid" and ticket.ticket_type.value == "half" and not ticket.balance_paid_at %}
           <form method="post" action="/tickets/{{ ticket.id }}/balance" class="stack">
             <h3>Record balance payment</h3>
             <label for="balance-reference">Balance bank reference
@@ -145,10 +159,22 @@
             <button type="submit" class="button">Record balance paid</button>
           </form>
         {% endif %}
-        <form method="post" action="/tickets/{{ ticket.id }}/revoke" class="revoke-form">
-          <button type="submit" class="button button-danger">Revoke ticket</button>
+        {% if ticket.status.value == "valid" %}
+          <form method="post" action="/tickets/{{ ticket.id }}/revoke" class="revoke-form">
+            <button type="submit" class="button button-danger">Revoke ticket</button>
+          </form>
+          <p class="muted">Revoking keeps the record and blocks entry at the door.</p>
+        {% endif %}
+        <form method="post" action="/tickets/{{ ticket.id }}/refund" class="stack refund-form">
+          <h3>Record refund</h3>
+          <p class="muted">Refund amount: {{ currency }} {{ (ticket.total_price if ticket.balance_paid_at else ticket.amount_paid) | money }}. This also blocks entry.</p>
+          <label for="refund-reference">Refund reference
+            <input id="refund-reference" name="refund_reference" required minlength="3" maxlength="80">
+          </label>
+          <button type="submit" class="button button-danger">Refund ticket</button>
         </form>
-        <p class="muted">Revoking keeps the record and blocks entry at the door.</p>
+      {% elif ticket.status.value == "refunded" %}
+        <p class="muted">This ticket is refunded. Its QR is refused at the door.</p>
       {% elif ticket.status.value == "revoked" %}
         <p class="muted">This ticket is revoked. Its QR is refused at the door.</p>
       {% endif %}

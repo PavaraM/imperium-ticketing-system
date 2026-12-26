@@ -709,6 +709,7 @@ select:focus-visible {
 }
 
 .badge-revoked,
+.badge-refunded,
 .badge-email-failed {
   background: #fbe3e1;
   color: #8c1c15;

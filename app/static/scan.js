@@ -23,6 +23,7 @@
     valid: "Valid ticket",
     checked_in: "Already checked in",
     revoked: "Ticket revoked",
+    refunded: "Ticket refunded",
     unknown: "Unknown ticket",
     payment_due: "Balance payment due",
     payment_overdue: "Balance payment overdue",
@@ -32,6 +33,7 @@
     valid: "Valid",
     checked_in: "Checked in",
     revoked: "Revoked",
+    refunded: "Refunded",
     unknown: "Unknown",
     payment_due: "Payment due",
     payment_overdue: "Payment overdue",
@@ -82,6 +84,8 @@
       }
       case "revoked":
         return "Do not admit. Ask the event admin to check this one.";
+      case "refunded":
+        return "Do not admit. This ticket was refunded and is no longer valid.";
       case "payment_due":
         return "Do not admit. The half-ticket balance of " + data.balance_due_display + " is due before the event cutoff.";
       case "payment_overdue":

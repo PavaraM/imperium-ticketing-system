@@ -22,6 +22,7 @@ from app.services.tickets import (
     get_ticket,
     parse_ticket_input,
     record_balance_payment,
+    refund_ticket,
     revoke_ticket,
     search_tickets,
 )
@@ -93,6 +94,10 @@ CSV_COLUMNS = (
     "Checked in by",
     "Ticket email status",
     "Reservation email status",
+    "Refund amount",
+    "Refund reference",
+    "Refunded by",
+    "Refunded at",
 )
 
 
@@ -146,6 +151,14 @@ def export_tickets_csv(request: Request, user: AdminDep, session: SessionDep) ->
                 staff.get(ticket.checked_in_by or 0, ""),
                 ticket.email_status.value,
                 ticket.reservation_email_status.value if ticket.reservation_email_status else "",
+                f"{ticket.refunded_amount / 100:.2f}" if ticket.refunded_amount is not None else "",
+                _spreadsheet_safe(ticket.refund_reference or ""),
+                staff.get(ticket.refunded_by or 0, ""),
+                (
+                    format_local_time(ticket.refunded_at, settings.event_timezone)
+                    if ticket.refunded_at
+                    else ""
+                ),
             ]
         )
 
@@ -237,6 +250,7 @@ def ticket_detail(ticket_id: int, request: Request, user: UserDep, session: Sess
         balance_payment_user=session.get(User, ticket.balance_paid_by)
         if ticket.balance_paid_by
         else None,
+        refund_user=session.get(User, ticket.refunded_by) if ticket.refunded_by else None,
         payment_deadline=event_payment_deadline(request.app.state.settings),
         payment_overdue=datetime.now(UTC)
         > event_payment_deadline(request.app.state.settings).astimezone(UTC),
@@ -347,4 +361,32 @@ def revoke_ticket_view(ticket_id: int, request: Request, user: AdminDep, session
             "checked_in": "That ticket has already been admitted, so it can’t be revoked.",
         }[outcome],
     )
+    return RedirectResponse(f"/tickets/{ticket_id}", status_code=303)
+
+
+@router.post("/{ticket_id}/refund", response_class=HTMLResponse)
+async def refund_ticket_view(
+    ticket_id: int,
+    request: Request,
+    user: AdminDep,
+    session: SessionDep,
+):
+    form = await request.form()
+    outcome = refund_ticket(
+        session,
+        ticket_id,
+        user,
+        str(form.get("refund_reference", "")),
+    )
+    if outcome == "missing":
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    messages = {
+        "refunded": "Ticket refunded and QR access blocked.",
+        "already_refunded": "That ticket was already refunded.",
+        "checked_in": "That ticket has already been admitted, so it can’t be refunded.",
+        "invalid_reference": "Enter a refund reference between 3 and 80 characters.",
+        "duplicate_reference": "That refund reference is already attached to a payment or refund.",
+    }
+    add_flash(request, messages[outcome])
     return RedirectResponse(f"/tickets/{ticket_id}", status_code=303)
